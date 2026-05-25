@@ -1,0 +1,360 @@
+
+#************** ASPIRE **********************/
+#* This is a sample of R code to be used after a STATA .do file to perform basic visualizations.
+#* This work was performed as a pro-bono consultant to perform a program evaluation for 
+#* Aspire! Afterschool Learning, analyzing reading and homework outcomes for 82 low-income,
+#* predominantly Hispanic students across three school years (2016–2019) using descriptive 
+#* statistical analysis.
+#********************************************/
+
+---
+title: 'Aspire!'
+output:
+  pdf_document: default
+  html_notebook: default
+---
+
+```{r}
+# load the libraries we will need
+library(ggplot2)
+library(mgcv)
+library(MASS)
+library("readxl")
+library(tidyverse)
+library(tidyr)
+library(ggthemes)
+library("viridis")  
+library(wesanderson)
+```
+
+```{r}
+Sites = read.csv("AspireVisualization.csv")
+Merged <- read_excel("Merged Data.xls")
+data <- read_excel("FinalData.xlsx")
+data1.1 <- read_excel("Data1.1.xlsx")
+data5.6 <- read_excel("Data5.6.xlsx")
+data3.1 <- read_excel("Data3.1.xlsx")
+data3.2 <- read_excel("Data3.2.xlsx")
+```
+```{r}
+#Data Transformation
+data$hwchange<-as.factor(data$hwchange)
+data$yrsinprogram<-as.factor(data$yrsinprogram)
+data$sumhwchange <- factor(data$sumhwchange,levels = c("Decrease", "No Change", "Increase"))
+data5.6$Status <- factor(data5.6$Status,levels = c("New", "Returning", "All Students"))
+data$school <- factor(data$school,levels = c("Carlin Springs", "Barcroft", "Claremont", "Randolph", "Campbell", "Barrett Elementary", "Key", "Patrick Henry", "Abingdon"))
+data1.1$yrsinprogram <- as.factor(data1.1$yrsinprogram)
+
+```
+```{r}
+#Create dataframes for students by years at Aspire
+data5.1 <- filter(data, yrsinprogram == 1) #New students
+data5.2 <- filter(data, yrsinprogram == 2)
+data5.3 <- filter(data, yrsinprogram == 3)
+data5.4 <- filter(data, yrsinprogram > 1) #Returning students
+data4.1 <- filter(data, hwchange !=0)
+```
+
+```{r}
+data
+data1.1
+data5.1
+data5.2
+data5.3
+data5.4
+data4.1
+data5.6
+```
+
+```{r}
+#Aspire Students by Site
+ggplot(data, aes(school, fill=school)) +
+  geom_bar( position = "dodge", color="black")+
+  scale_fill_brewer(palette="Set1")+
+  labs(title="Aspire Student by Site", x="Aspire Site", fill="Aspire Site") +
+  scale_y_continuous("Students", limits=c(0,30))+
+  theme(panel.grid.major.x= element_blank(), panel.grid.minor.x= element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5))+
+  theme(axis.text.x = element_text(angle = 60, hjust = 1))
+```
+
+```{r}
+#Hypothesis 1: DONE
+
+ggplot(data1.1, aes(yrsinprogram, mreadchange, fill=yrsinprogram))+
+  geom_bar(stat="identity", position = "dodge", color="black")+
+  labs(title="Figure.1 \n Change in Reading Level", subtitle = "By Years in Program", x="Years in Program", y="Reading Improvement", fill="Years in Program") +
+  theme(panel.grid = element_blank(), axis.text.y = element_blank(), axis.ticks.y = element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  theme(legend.position = "none")+
+  scale_fill_manual(values = wes_palette("Darjeeling2", n = 4))+
+  scale_y_continuous(limits = c(0,1))+
+  geom_text(aes(label=c(0.93,0.71,0.68,0.82)),position="stack",vjust=-0.5, size=3.5)
+```
+
+```{r}
+#Hypthesis 2: DONE
+#2.1: 1 Year at Aspire
+anno3 <- data.frame(
+                   xstar = c(-1, 0, 1, 2), ystar = c(1.5,13.5,16.5,12.5),
+                   lab = c("2%","31%", "38%", "29%"),
+                   Status = c("New", "Returning"))
+
+ggplot(data5.1, aes(readchange)) +
+  geom_histogram(position = "dodge", fill="#ECCBAE", color="black", binwidth = 0.5)+
+  scale_y_continuous(limits=c(0,17))+
+  labs(title="Figure.4 \n Change in Reading Level", subtitle = "First-Year Aspire Students", x="Improvement Category", y="Percentage of Students") +
+  theme(panel.grid = element_blank(), axis.text.y = element_blank(), axis.ticks.y = element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  geom_text(data = anno3, aes(x = xstar,  y = ystar, label = lab), size=3.5)
+
+```
+
+
+```{r}
+#2.2: 2 Years at Aspire
+anno4 <- data.frame(
+                   xstar = c(0,1,2), ystar = c(8.4,11.4,2.4),
+                   lab = c("38%","52%", "10%"))
+                   
+
+ggplot(data5.2, aes(readchange)) +
+  geom_histogram(position = "dodge", fill="#ECCBAE", color="black", binwidth = 0.5)+
+  scale_y_continuous(labels = function(x) paste0(round(x/21*100,0), "%"), breaks=c(2,8,11),limits=c(0,12))+
+  scale_x_continuous(breaks = c(0,1,2))+
+  labs(title="Figure.5 \n Change in Reading Level", subtitle = "Second-Year Aspire Students", x="Improvement Category", y="Percentage of Students") +
+  theme(panel.grid = element_blank(), axis.text.y = element_blank(), axis.ticks.y = element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  geom_text(data = anno4, aes(x = xstar,  y = ystar, label = lab), size=3.5)
+```
+
+
+```{r}
+#2.3: 3 Years at Aspire
+anno5 <- data.frame(
+                   xstar = c(0,1), ystar = c(6.5,13.5),
+                   lab = c("32%","68%"))
+ggplot(data5.3, aes(readchange)) +
+  geom_histogram(position = "dodge", fill="#ECCBAE", color="black", binwidth = 0.5)+
+  scale_y_continuous(labels = function(x) paste0(round(x/19*100,0), "%"), breaks=c(13,6),limits=c(0,14))+
+  scale_x_continuous(breaks = c(0,1,2))+
+  labs(title="Figure.6 \n Change in Reading Level", subtitle = "Third-Year Aspire Students", x="Improvement Category", y="Percentage of Students") +
+  theme(panel.grid = element_blank(), axis.text.y = element_blank(), axis.ticks.y = element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  geom_text(data = anno5, aes(x = xstar,  y = ystar, label = lab), size=3.5)
+```
+
+
+```{r}
+#2.4: New vs. Returning
+ggplot(data, aes(readchange, fill=Status)) +
+  geom_bar(position = position_dodge2(preserve = "single"), color="black")+
+  labs(title="Figure.2 \n Change in Reading Level", subtitle = "By Student Status", x="Improvement Category", y="Number of Students") +
+  theme(panel.grid.major.x = element_blank(), panel.grid.minor.x= element_blank(), panel.grid.minor.y = element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_fill_manual(values = wes_palette("Darjeeling2", n = 2))
+
+#2.5: By years in the program
+ggplot(data, aes(readchange, fill=yrsinprogram)) +
+  geom_bar(position = position_dodge2(preserve = "single"), color="black")+
+  labs(title="Figure.3 \n Change in Reading Level", subtitle = "By Years in the Program", x="Improvement Category", y="Number of Students", fill="Years in Program") +
+  theme(panel.grid.major.x = element_blank(), panel.grid.minor.x= element_blank(), panel.grid.minor.y = element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_fill_manual(values = wes_palette("Darjeeling2", n = 3))
+
+#2.6: All Aspire Students
+ggplot(data, aes(readchange)) +
+  geom_histogram(position = "dodge", fill="#ECCBAE", color="black", binwidth = 0.5)+
+  labs(title="Change in Reading Level", subtitle = "All Aspire Students", x="Improvement Category", y="Number of Students", fill="Years in Program") +
+  theme(panel.grid.major.x = element_blank(), panel.grid.minor.x= element_blank(), panel.grid.minor.y = element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_fill_manual(values = wes_palette("Darjeeling2", n = 3))
+```
+
+```{r}
+#Hypothesis 3:DONE
+anno1 <- data.frame(
+                   xstar = c(1, 1, 2, 2), ystar = c(6.8,18.8,2.8,10.8),
+                   lab = c("75%","64%", "25%", "36%"),
+                   Status = c("New", "Returning"))
+
+ggplot(data3.1, aes(sumq4read, fill=Status)) +
+  geom_bar(position = position_dodge2(preserve = "single"), color="black")+
+  labs(title="Figure.7 \n Quarter 4 Reading Level", subtitle = "Grade 5 Students", x="Reading Level", y="Number of Students") +
+  theme(panel.grid = element_blank(), axis.text.y = element_blank(), axis.ticks.y = element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_fill_manual(values = wes_palette("Darjeeling2", n = 2))+
+  scale_y_continuous(breaks=c(18,6,2,10),limits=c(0,19))+
+  facet_wrap(~Status)+
+  geom_text(data = anno1, aes(x = xstar,  y = ystar, label = lab), size=3.5)
+  
+
+anno2 <- data.frame(
+                   xstar = c(1, 1, 2, 2), ystar = c(7.5,11.5,8.5,1.5),
+                   lab = c("47%","92%", "53%", "8%"),
+                   Status = c("New", "Returning"))
+
+ggplot(data3.2, aes(sumq4read, fill=Status)) +
+  geom_bar(position = position_dodge2(preserve = "single"), color="black")+
+  labs(title="Figure.8 \n Quarter 4 Reading Level", subtitle = "Grade 4 Students", x="Reading Level", y="Number of Students") +
+  theme(panel.grid = element_blank(), axis.text.y = element_blank(), axis.ticks.y = element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_fill_manual(values = wes_palette("Darjeeling2", n = 2))+
+  scale_y_continuous(breaks=c(8,7,1,11),limits=c(0,12))+
+  facet_wrap(~Status)+
+  geom_text(data = anno2, aes(x = xstar,  y = ystar, label = lab), size=3.5)
+  
+```
+
+```{r}
+#Hypothesis 4:DONE
+anno5 <- data.frame(
+                   xstar = c(1,2,3,4,5,6), ystar = c(3.5,5,9.8,56.9,12.6,5.5),
+                   lab = c("1%","4%", "10%", "67%", "13%", "5%"))
+                  
+ggplot(data, aes(hwchange)) +
+  geom_bar(position = "dodge", color="black", fill="#ECCBAE")+
+  labs(title="Figure.9 \n Homework Grade Change", subtitle="All Aspire Students", x="Grade Change", y="Percentage of Students") +
+  theme(panel.grid = element_blank(), axis.text.y = element_blank(), axis.ticks.y = element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_y_continuous(labels = function(x) paste0(round(x/82*100,0), "%"), breaks=c(3,8,55,11),limits=c(0,57))+
+  geom_text(data = anno5, aes(x = xstar,  y = ystar, label = lab), size=3.5)
+```
+
+
+```{r}
+anno6 <- data.frame(
+                   xstar = c(1, 2, 3), ystar = c(14,57,17),
+                   lab = c("15%","67%", "18%"))
+                
+ggplot(data, aes(sumhwchange)) +
+  geom_bar(stat="count", position = "dodge", fill="#ECCBAE", color="black")+
+  labs(title="Figure.10 \n Homework Grade Change", subtitle="All Aspire Students", x="Grade Change", y="Percentage of Students") +
+  theme(panel.grid = element_blank(), axis.text.y = element_blank(), axis.ticks.y = element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_y_continuous(labels = function(x) paste0(round(x/82*100,0), "%"), breaks=c(12, 15, 55),limits=c(0,57))+
+  geom_text(data = anno6, aes(x = xstar,  y = ystar, label = lab), size=3.5)
+
+
+```
+
+```{r}
+#Hypothesis 5: DONE
+#5.1: Distribution of scores
+ggplot(data, aes(hwchange, fill=Status)) +
+  geom_bar(position = position_dodge2(preserve = "single"), color="black")+
+  labs(title="Figure.11 \n Homework Grade Change", subtitle="By Student Status", x="Grade Change", y="Number of Students") +
+  theme(panel.grid.major.x = element_blank(), panel.grid.minor.x= element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_fill_manual(values = wes_palette("Darjeeling2", n = 2))
+
+ggplot(data, aes(q4hw, fill=Status)) +
+  geom_bar(position = "dodge", color="black")+
+  labs(title="Figure.12 \n Quarter 4 Homework Grades", subtitle = "By Student Status", x="Quarter 4 Homework Grade", y="Number of Students") +
+  theme(panel.grid.major.x = element_blank(), panel.grid.minor= element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_fill_manual(values = wes_palette("Darjeeling2", n = 2))
+```
+
+
+```{r}
+#Averages of new vs. returning
+anno7 <- data.frame(
+                   xstar = c(1, 2, 3), ystar = c(1.04,-0.6,0.33),
+                   lab = c("0.95","-0.50", "0.24"))
+
+ggplot(data5.6, aes(Status, mhwchange, fill=Status)) +
+  geom_bar(stat="identity", position = position_dodge2(preserve = "single"), color="black")+
+  labs(title="Figure.13 \n Average Homework Grade Change", subtitle="By Student Status", x="Student Status", y="Homework Grade Change", fill="Status")+
+  theme(panel.grid = element_blank(), axis.text.y = element_blank(), axis.ticks.y = element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_fill_manual(values = wes_palette("Darjeeling2", n = 3))+
+  scale_y_continuous(limits = c(-1,1.1))+
+  geom_hline(yintercept=0)+
+  geom_text(data = anno7, inherit.aes = FALSE, aes(x = xstar,  y = ystar, label = lab), size=3.5)
+```
+
+
+```{r}
+ggplot(data5.6, aes(Status, mq4hw, fill=Status)) +
+  geom_bar(stat="identity", position = position_dodge2(preserve = "single"), color="black")+
+  labs(title="Figure.14 \n Average Quarter 4 Homework Grades", subtitle="By Student Status", x="Student Status", y="Quarter 4 Homework Grade", fill="Status")+
+  theme(panel.grid.major.x = element_blank(), panel.grid.minor= element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_fill_manual(values = wes_palette("Darjeeling2", n = 3))+
+  scale_y_continuous(limits = c(0,90), breaks = c(0,45,90))+
+  geom_text(aes(label = mq4hw), position = position_dodge(1), vjust=-0.3, hjust=0.4, size=3.5)+
+  geom_hline(yintercept=0)
+
+```
+
+```{r}
+#General: Probably wrong. Check data
+ggplot(data, aes(school))+
+  geom_bar(stat="count", aes(fill=yrsinprogram), color="black")+
+  labs(title="Aspire Students by School", x="School", fill="Years in Program") +
+  scale_y_continuous("Number of Students", limits=c(0,30), breaks = c(1,15,2,25,10,9))+
+  theme(panel.grid.major.x= element_blank(), panel.grid.minor= element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5))+
+  theme(axis.text.x = element_text(angle = 60, hjust = 1))+
+  scale_fill_manual(values = wes_palette("Darjeeling2", n = 3))
+  
+ ggplot(Sites, aes(reorder(Site,-Number), Number, fill=Site)) +
+  geom_bar(stat = "identity", position = "dodge", color="black")+
+  labs(title="Aspire Students by Site", x="Aspire Site", fill="Aspire Site") +
+  scale_y_continuous("Number of Students", breaks=c(12,18,32),limits=c(0,32))+
+  theme(panel.grid.major.x= element_blank(), panel.grid.minor= element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5))+
+  scale_fill_manual(values = wes_palette("Darjeeling2", n = 4))
+
+
+```
+
+```{r}
+ggplot(data, aes(readchange, fill=yrsinprogram)) +
+  geom_bar( position = "dodge", color="black")+
+  labs(title="Change in Reading Level", subtitle = "By Student Status", x="Improvement Category", y="Number of Students", fill="Years in Program") +
+  theme(panel.grid.major.x = element_blank(), panel.grid.minor.x= element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_fill_manual(values = wes_palette("GrandBudapest1", n = 3))
+
+ggplot(data, aes(readchange, fill=yrsinprogram)) +
+  geom_bar( position = "dodge", color="black")+
+  labs(title="Change in Reading Level", subtitle = "By Student Status", x="Improvement Category", y="Number of Students", fill="Years in Program") +
+  theme(panel.grid.major.x = element_blank(), panel.grid.minor.x= element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_fill_manual(values = wes_palette("Darjeeling2", n = 3))
+
+ggplot(data, aes(readchange, fill=yrsinprogram)) +
+  geom_bar( position = "dodge", color="black")+
+  labs(title="Change in Reading Level", subtitle = "By Student Status", x="Improvement Category", y="Number of Students", fill="Years in Program") +
+  theme(panel.grid.major.x = element_blank(), panel.grid.minor.x= element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_fill_manual(values = wes_palette("GrandBudapest2", n = 3))
+
+ggplot(data, aes(readchange, fill=yrsinprogram)) +
+  geom_bar( position = "dodge", color="black")+
+  labs(title="Change in Reading Level", subtitle = "By Student Status", x="Improvement Category", y="Number of Students", fill="Years in Program") +
+  theme(panel.grid.major.x = element_blank(), panel.grid.minor.x= element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_fill_manual(values = wes_palette("Moonrise3", n = 3))
+
+ggplot(data, aes(readchange, fill=Status)) +
+  geom_bar( position = "dodge", color="black")+
+  labs(title="Change in Reading Level", subtitle = "By Student Status", x="Improvement Category", y="Number of Students", fill="Years in Program") +
+  theme(panel.grid.major.x = element_blank(), panel.grid.minor.x= element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_fill_manual(values = wes_palette("Moonrise3", n = 2))
+
+ggplot(data, aes(readchange, fill=Status)) +
+  geom_bar(position = "dodge", color="black")+
+  labs(title="Homework Grade Change", subtitle="By Student Status", x="Grade Change") +
+  scale_y_continuous("Students")+
+  theme(panel.grid.major.x = element_blank(), panel.grid.minor.x= element_blank())+
+  theme(plot.title = element_text(color="Black", size=14, face="bold", hjust=0.5), plot.subtitle = element_text(hjust = 0.5))+
+  scale_fill_manual(values = wes_palette("Moonrise3", n = 2))
+```
+
+
+ 
+ 
